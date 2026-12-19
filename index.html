@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>خريطة التعليم بمحافظة الشرقية</title>
+
+    <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+        }
+
+        h2 {
+            text-align: center;
+            padding: 10px;
+            margin: 0;
+            background: white;
+            color: #17365D;
+        }
+
+        #map {
+            height: 90vh;
+            width: 100%;
+        }
+
+        .center-label {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: #17365D;
+    font-size: 11px;
+    font-weight: bold;
+    text-align: center;
+    white-space: nowrap;
+    direction: rtl;
+    width: max-content !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+.center-label span {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.85);
+    padding: 2px 5px;
+    border-radius: 3px;
+    line-height: 1.2;
+}
+
+        .leaflet-popup-content {
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .leaflet-popup-content h3 {
+            color: #174EA6;
+            margin-bottom: 8px;
+        }
+
+        .leaflet-popup-content h4 {
+            color: #174EA6;
+            margin-bottom: 5px;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <h2>خريطة التعليم بمحافظة الشرقية</h2>
+
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+
+        var map = L.map('map');
+
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+
+
+        fetch('./sharqia_webgis_featuresToJSO1.geojson')
+
+        .then(response => {
+
+            if (!response.ok) {
+                throw new Error('لم يتم العثور على ملف GeoJSON');
+            }
+
+            return response.json();
+
+        })
+
+        .then(data => {
+
+            var centers = L.geoJSON(data, {
+
+                style: {
+                    color: '#174EA6',
+                    weight: 2,
+                    fillColor: '#64B5F6',
+                    fillOpacity: 0.4
+                },
+
+                onEachFeature: function(feature, layer) {
+
+                    console.log(
+    "أسماء الحقول:",
+    Object.keys(feature.properties).filter(
+        key => key.includes("فصول") || key.includes("تسرب")
+    )
+);
+
+                    var p = feature.properties;
+
+                    var centerName = p.sec_ar ?? 'اسم المركز غير متاح';
+
+                    layer.bindPopup(`
+
+                        <div dir="rtl" style="text-align:right; min-width:200px;">
+
+                            <h3>${centerName}</h3>
+
+                            <hr>
+
+                            <p>
+                                <b>إجمالي السكان:</b>
+                                ${p["الاجمالي"] ?? "غير متاح"}
+                            </p>
+
+                            <p>
+                                <b>عدد الفصول:</b>
+                                ${p["الفصول"] ?? "غير متاح"}
+                            </p>
+
+                            <p>
+                                <b>إجمالي الأمية:</b>
+                                ${p["الامية"] ?? "غير متاح"}
+                            </p>
+
+                            <hr>
+
+                            <h4>التسرب من التعليم</h4>
+
+                            <p>
+                                <b>إجمالي التسرب:</b>
+                                ${p["تسرب_من_التعليم"] ?? "غير متاح"}
+                            </p>
+
+                            <p>
+                                <b>المرحلة الابتدائية:</b>
+                                ${p["الابتدائية"] ?? "غير متاح"}
+                            </p>
+
+                            <p>
+                                <b>المرحلة الإعدادية:</b>
+                                ${p["الاعدادية"] ?? "غير متاح"}
+                            </p>
+
+                            <p>
+                                <b>المرحلة الثانوية:</b>
+                                ${p["الثانوية"] ?? "غير متاح"}
+                            </p>
+
+                            <hr>
+
+                            <p>
+                                <b>الذكور المتسربون:</b>
+                                ${p["الذكور"] ?? "غير متاح"}
+                            </p>
+
+                            <p>
+                                <b>الإناث المتسربات:</b>
+                                ${p["الاناث"] ?? "غير متاح"}
+                            </p>
+
+                        </div>
+
+                    `);
+
+
+                    var centerLabel = L.marker(layer.getBounds().getCenter(), {
+    icon: L.divIcon({
+        className: 'center-label',
+        html: '<span>' + centerName + '</span>',
+        iconSize: [100, 25],
+        iconAnchor: [500, 42]
+    }),
+    interactive: false
+}).addTo(map);
+
+                }
+
+            }).addTo(map);
+
+
+            map.fitBounds(centers.getBounds());
+
+        })
+
+        .catch(error => {
+
+            console.error(error);
+
+            alert('حدث خطأ في تحميل الخريطة أو ملف البيانات. ي Console.');
+
+        });
+
+    </script>
+
+</body>
+
+</html>
