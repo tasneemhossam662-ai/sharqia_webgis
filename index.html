@@ -5,10 +5,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>خريطة التعليم بمحافظة الشرقية</title>
+    <title>Interactive Map of Education in Sharqia Governorate in 2017</title>
 
-    <link rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-search@4.0.0/dist/leaflet-search.src.min.css">
 
     <style>
         body {
@@ -30,71 +32,644 @@
             width: 100%;
         }
 
-        .center-label {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    color: #17365D;
-    font-size: 11px;
-    font-weight: bold;
-    text-align: center;
-    white-space: nowrap;
-    direction: rtl;
-    width: max-content !important;
-    height: auto !important;
-    padding: 0 !important;
-    margin: 0 !important;
-}
+        #toggleChart {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            z-index: 1001;
+            padding: 8px 12px;
+            cursor: pointer;
+        }
 
-.center-label span {
-    display: inline-block;
-    background: rgba(255, 255, 255, 0.85);
-    padding: 2px 5px;
-    border-radius: 3px;
-    line-height: 1.2;
-}
+        .center-label {
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            color: #17365D;
+            font-size: 11px;
+            font-weight: bold;
+            text-align: center;
+            white-space: nowrap;
+            direction: rtl;
+            width: max-content !important;
+            height: auto !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+
+        .center-label span {
+            display: inline-block;
+            transform: translateX(-45px);
+            background: rgba(255, 255, 255, 0.85);
+            padding: 2px 5px;
+            border-radius: 3px;
+            line-height: 1.2;
+        }
 
         .leaflet-popup-content {
             font-size: 13px;
             line-height: 1.8;
         }
 
-        .leaflet-popup-content h3 {
-            color: #174EA6;
-            margin-bottom: 8px;
-        }
-
+        .leaflet-popup-content h3,
         .leaflet-popup-content h4 {
             color: #174EA6;
-            margin-bottom: 5px;
+        }
+
+        .map-title,
+        .north-arrow,
+        .map-legend,
+        .coordinates-box,
+        .illiteracy-filter {
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.3);
+            font-size: 12px;
+        }
+
+        .illiteracy-filter {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            white-space: nowrap;
+        }
+
+        .illiteracy-filter select {
+            padding: 5px;
+            max-width: 190px;
+        }
+
+        .map-title {
+            text-align: center;
+        }
+
+        .map-title h3 {
+            margin: 0;
+            font-size: 15px;
+        }
+
+        .map-title p {
+            margin: 4px 0 0;
+        }
+
+        .north-arrow {
+            text-align: center;
+        }
+
+        .fullscreen-btn,
+        .home-button {
+            background: white;
+            border: 1px solid #ccc;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .map-legend h4 {
+            margin: 0 0 8px;
+        }
+
+        .legend-blue,
+        .legend-orange,
+        .legend-green,
+        .legend-yellow,
+        .legend-red,
+        .legend-gray {
+            display: inline-block;
+            width: 18px;
+            height: 12px;
+            margin-right: 5px;
+            border: 1px solid;
+        }
+
+        .legend-blue {
+            background: #64B5F6;
+            border-color: #174EA6;
+        }
+
+        .legend-orange {
+            background: #FF9800;
+            border-color: #E65100;
+        }
+
+        .legend-green {
+            background: #2E7D32;
+            border-color: #1B5E20;
+        }
+
+        .legend-yellow {
+            background: #FFC107;
+            border-color: #F9A825;
+        }
+
+        .legend-red {
+            background: #FF0000;
+            border-color: #B71C1C;
+        }
+
+        .legend-gray {
+            background: #BDBDBD;
+            border-color: #757575;
+        }
+
+        #chartContainer {
+            position: absolute;
+            top: 70px;
+            left: 100px;
+            width: 420px;
+            height: 280px;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.25);
+            z-index: 1000;
+        }
+
+        #chartContainer h3 {
+            text-align: center;
+            margin: 0 0 10px;
+            font-size: 16px;
+        }
+
+        #educationChart {
+            max-width: 100%;
+            max-height: 220px;
+        }
+
+        @media (max-width: 600px) {
+            h2 {
+            font-size: 15px;
+        padding: 12px 8px;
+        line-height: 1.5;
+    }
+/* mobile popup */
+.leaflet-popup-content {
+    max-width: 240px;
+    font-size: 10px;
+    line-height: 1.6;
+    margin: 10px;
+    padding-left: 5px;
+}
+
+.leaflet-popup-content-wrapper {
+    border-radius: 8px;
+}
+.leaflet-popup-content h3 {
+    font-size: 14px;
+}
+.leaflet-popup-content h4 {
+    font-size: 12px;
+}
+    #map {
+        height: calc(100dvh - 65px);
+        width: 100%;
+    }
+
+    .center-label {
+        font-size: 9px;
+    }
+
+    .center-label span {
+        padding: 2px 4px;
+    }
+
+    .map-title,
+    .north-arrow,
+    .map-legend,
+    .coordinates-box,
+    .illiteracy-filter {
+        font-size: 10px;
+        padding: 6px;
+    }
+
+    .map-title h3 {
+        font-size: 12px;
+    }
+
+    .illiteracy-filter {
+        flex-wrap: wrap;
+        gap: 4px;
+        white-space: normal;
+        max-width: 150px;
+    }
+
+    .illiteracy-filter select {
+        max-width: 125px;
+        width: 100%;
+        font-size: 11px;
+    }
+
+    #chartContainer {
+    position: fixed !important;
+
+    top: 40% !important;
+    left: 50vw !important;
+    right: auto !important;
+
+    transform: translate(-50%, -50%);
+
+    width: calc(100vw - 24px) !important;
+    max-width: 420px;
+
+    height: 280px;
+    box-sizing: border-box;
+
+    padding: 12px;
+    margin: 0;
+
+    z-index: 2000;
+    overflow: hidden;
+}
+
+#chartContainer h3 {
+    font-size: 14px;
+    text-align: center;
+}
+
+#educationChart {
+    display: block;
+    width: 100% !important;
+    max-width: 100%;
+    max-height: 220px;
+}
+    #toggleChart {
+        position: fixed;
+        top: 75px;
+        right: 10px;
+        z-index: 1500;
+        font-size: 12px;
+        padding: 7px 10px;
+    }
+
+    .map-legend {
+        max-width: 125px;
+    }
+
+    .fullscreen-btn,
+    .home-button {
+        font-size: 11px;
+        padding: 6px 8px;
+    }
+
+    .leaflet-control-layers {
+        font-size: 11px;
+    }
+/* Smaller map controls on mobile */
+
+.north-arrow {
+    padding: 3px;
+    font-size: 8px;
+}
+
+.north-arrow div {
+    font-size: 22px !important;
+}
+
+.north-arrow b {
+    font-size: 12px !important;
+}
+
+.map-title {
+    padding: 5px;
+}
+
+.map-title h3 {
+    font-size: 10px;
+}
+
+.map-title p {
+    font-size: 9px;
+    margin-top: 2px;
+}
+
+.map-legend {
+    padding: 5px;
+    font-size: 8px;
+    line-height: 1.5;
+}
+
+.map-legend h4 {
+    font-size: 10px;
+    margin-bottom: 4px;
+}
+
+.legend-blue,
+.legend-orange,
+.legend-green,
+.legend-yellow,
+.legend-red,
+.legend-gray {
+    width: 10px;
+    height: 6px;
+    margin-right: 2px;
+}
+}
+                font-size: 16px;
+                padding: 12px 5px;
+            }
+
+            #map {
+                height: 85vh;
+                width: 100%;
+            }
+
+            .center-label {
+                font-size: 9px;
+            }
+
+            .map-title,
+            .north-arrow,
+            .map-legend,
+            .coordinates-box,
+            .illiteracy-filter {
+                font-size: 10px;
+                padding: 6px;
+            }
+
+            .illiteracy-filter {
+                gap: 5px;
+            }
+
+            .illiteracy-filter select {
+                max-width: 110px;
+            }
+
+            #chartContainer {
+                left: 5%;
+                top: 65px;
+                width: 85%;
+                height: 260px;
+                padding: 10px;
+            }
+
+            #educationChart {
+                max-height: 210px;
+            }
         }
     </style>
-
 </head>
 
 <body>
 
-    <h2>خريطة التعليم بمحافظة الشرقية</h2>
+    <h2>Interactive Map of Education in Sharqia Governorate in 2017</h2>
 
     <div id="map"></div>
 
+    <button id="toggleChart">Show Chart</button>
+
+    <div id="chartContainer" style="display: none;">
+        <h3>Education Statistics by Center</h3>
+        <canvas id="educationChart"></canvas>
+    </div>
+
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-search@4.0.0/dist/leaflet-search.min.js"></script>
+    <script src="https://unpkg.com/@turf/turf@6/turf.min.js"></script>
 
     <script>
 
-        var map = L.map('map');
+        // Education Statistics Chart
+
+        var chartCanvas = document.getElementById('educationChart');
+
+        var educationChart = new Chart(chartCanvas, {
+            type: 'bar',
+
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Education Statistics',
+                    data: [],
+                    backgroundColor: '#64B5F6',
+                    borderColor: '#174EA6',
+                    borderWidth: 1
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+
+        // Chart Button
+
+        document.getElementById('toggleChart')
+            .addEventListener('click', function() {
+
+                var chartBox = document.getElementById('chartContainer');
+
+                if (chartBox.style.display === 'none') {
+                    chartBox.style.display = 'block';
+                    this.innerText = 'Hide Chart';
+                    educationChart.resize();
+                } else {
+                    chartBox.style.display = 'none';
+                    this.innerText = 'Show Chart';
+                }
+
+            });
+
+
+        // Map Initialization
+
+        var map = L.map('map', {
+            zoomControl: true,
+            scrollWheelZoom: true,
+            doubleClickZoom: true,
+            touchZoom: true,
+            boxZoom: true,
+            keyboard: true,
+            zoomSnap: 0,
+            zoomDelta: 0.5,
+            minZoom: 5,
+            maxZoom: 19
+        });
+
 
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenStreetMap'
         }).addTo(map);
 
 
-        fetch('./sharqia_webgis_FeaturesToJSO1.geojson')
+        // Coordinates
+
+        var coordsControl = L.control({
+            position: 'bottomleft'
+        });
+
+        coordsControl.onAdd = function(map) {
+            var div = L.DomUtil.create('div', 'coordinates-box');
+            div.innerHTML = 'Lat: -- | Lng: --';
+            return div;
+        };
+
+        coordsControl.addTo(map);
+
+        map.on('mousemove', function(e) {
+            coordsControl.getContainer().innerHTML =
+                'Lat: ' + e.latlng.lat.toFixed(5) +
+                ' | Lng: ' + e.latlng.lng.toFixed(5);
+        });
+
+
+        // Education Data Filter
+
+        var illiteracyFilter = L.control({
+            position: 'topright'
+        });
+
+        illiteracyFilter.onAdd = function(map) {
+
+            var div = L.DomUtil.create('div', 'illiteracy-filter');
+
+            div.innerHTML = `
+                <label><b>Education Filter</b></label>
+
+                <select id="dataSelect">
+                    <option value="all">All Centers</option>
+                    <option value="الاجمالي">Total Population</option>
+                    <option value="الامية">Total Illiteracy</option>
+                    <option value="تسرب_من_التعليم">Total School Dropouts</option>
+                    <option value="الفصول">Number of Classrooms</option>
+                    <option value="الابتدائية">Primary Dropouts</option>
+                    <option value="الاعدادية">Preparatory Dropouts</option>
+                    <option value="الثانوية">Secondary Dropouts</option>
+                    <option value="الذكور">Male Dropouts</option>
+                    <option value="الاناث">Female Dropouts</option>
+                </select>
+            `;
+
+            L.DomEvent.disableClickPropagation(div);
+
+            return div;
+        };
+
+        illiteracyFilter.addTo(map);
+
+
+        // Map Title
+
+        var titleControl = L.control({
+            position: 'topright'
+        });
+
+        titleControl.onAdd = function(map) {
+
+            var div = L.DomUtil.create('div', 'map-title');
+
+            div.innerHTML = `
+                <h3>Education in Sharqia Governorate</h3>
+                <p>2017</p>
+            `;
+
+            return div;
+        };
+
+        titleControl.addTo(map);
+
+
+        // North Arrow
+
+        var northControl = L.control({
+            position: 'topleft'
+        });
+
+        northControl.onAdd = function(map) {
+
+            var div = L.DomUtil.create('div', 'north-arrow');
+
+            div.innerHTML =
+                '<div style="font-size:40px;">▲</div>' +
+                '<b style="font-size:20px;">N</b>';
+
+            return div;
+        };
+
+        northControl.addTo(map);
+
+
+        // Full Screen
+
+        var fullscreenControl = L.control({
+            position: 'topleft'
+        });
+
+        fullscreenControl.onAdd = function(map) {
+
+            var div = L.DomUtil.create('button', 'fullscreen-btn');
+
+            div.innerHTML = '⛶ Full Screen';
+
+            L.DomEvent.on(div, 'click', function() {
+
+                var mapContainer = map.getContainer();
+
+                if (!document.fullscreenElement) {
+                    mapContainer.requestFullscreen();
+                } else {
+                    document.exitFullscreen();
+                }
+
+            });
+
+            L.DomEvent.disableClickPropagation(div);
+
+            return div;
+        };
+
+        fullscreenControl.addTo(map);
+
+
+        // Legend
+
+        var legend = L.control({
+            position: 'bottomright'
+        });
+
+        legend.onAdd = function(map) {
+
+            var div = L.DomUtil.create('div', 'map-legend');
+
+            div.innerHTML = `
+                <h4>Map Legend</h4>
+                <div><span class="legend-blue"></span> All Centers</div>
+                <div><span class="legend-green"></span> Low Values</div>
+                <div><span class="legend-yellow"></span> Medium Values</div>
+                <div><span class="legend-red"></span> High Values</div>
+                <div><span class="legend-gray"></span> No Data</div>
+                <div><span class="legend-orange"></span> Selected Center (Hover)</div>
+            `;
+
+            return div;
+        };
+
+        legend.addTo(map);
+
+
+        // Load GeoJSON
+
+        fetch('./sharqia_webgis_featuresToJSO1.geojson')
 
         .then(response => {
 
             if (!response.ok) {
-                throw new Error('لم يتم العثور على ملف GeoJSON');
+                throw new Error('GeoJSON file not found');
             }
 
             return response.json();
@@ -103,121 +678,402 @@
 
         .then(data => {
 
-            var centers = L.geoJSON(data, {
+            var labelsLayer = L.layerGroup();
+
+            var centers;
+
+
+            // Update Education Chart
+
+            function updateEducationChart(field) {
+
+                if (field === 'all') {
+
+                    educationChart.data.labels = [];
+                    educationChart.data.datasets[0].data = [];
+                    educationChart.data.datasets[0].label = 'Education Statistics';
+
+                    educationChart.update();
+
+                    return;
+                }
+
+                var names = [];
+                var values = [];
+
+                centers.eachLayer(function(layer) {
+
+                    var properties = layer.feature.properties;
+                    var rawValue = properties[field];
+
+                    if (
+                        rawValue !== null &&
+                        rawValue !== undefined &&
+                        rawValue !== ''
+                    ) {
+
+                        var value = Number(
+                            String(rawValue).replace(/,/g, '').trim()
+                        );
+
+                        if (Number.isFinite(value)) {
+
+                            names.push(properties['sec_ar']);
+                            values.push(value);
+
+                        }
+
+                    }
+
+                });
+
+                educationChart.data.labels = names;
+                educationChart.data.datasets[0].data = values;
+                educationChart.data.datasets[0].label = field;
+
+                educationChart.update();
+
+            }
+
+
+            // Current Selected Field and Classification Limits
+
+            var currentField = "all";
+
+            var lowLimit = null;
+            var highLimit = null;
+
+
+            // Calculate Classification Limits
+
+            function calculateLimits(field) {
+
+                if (field === "all") {
+
+                    lowLimit = null;
+                    highLimit = null;
+
+                    return;
+                }
+
+                var values = [];
+
+                centers.eachLayer(function(layer) {
+
+                    var rawValue = layer.feature.properties[field];
+
+                    if (
+                        rawValue !== null &&
+                        rawValue !== undefined &&
+                        rawValue !== ""
+                    ) {
+
+                        var value = Number(
+                            String(rawValue).replace(/,/g, '').trim()
+                        );
+
+                        if (Number.isFinite(value)) {
+                            values.push(value);
+                        }
+
+                    }
+
+                });
+
+                values.sort(function(a, b) {
+                    return a - b;
+                });
+
+                if (values.length === 0) {
+
+                    lowLimit = null;
+                    highLimit = null;
+
+                    return;
+                }
+
+                lowLimit = values[
+                    Math.floor((values.length - 1) / 3)
+                ];
+
+                highLimit = values[
+                    Math.floor((values.length - 1) * 2 / 3)
+                ];
+
+            }
+
+
+            // Apply Style According to Selected Indicator
+
+            function applyCenterStyle(layer, hovered = false) {
+
+                var fillColor = '#64B5F6';
+
+                if (currentField !== "all") {
+
+                    var rawValue = layer.feature.properties[currentField];
+
+                    if (
+                        rawValue === null ||
+                        rawValue === undefined ||
+                        rawValue === "" ||
+                        !Number.isFinite(
+                            Number(String(rawValue).replace(/,/g, '').trim())
+                        ) ||
+                        lowLimit === null
+                    ) {
+
+                        fillColor = '#BDBDBD';
+
+                    }
+
+                    else {
+
+                        var value = Number(
+                            String(rawValue).replace(/,/g, '').trim()
+                        );
+
+                        if (value <= lowLimit) {
+                            fillColor = '#2E7D32';
+                        }
+
+                        else if (value <= highLimit) {
+                            fillColor = '#FFC107';
+                        }
+
+                        else {
+                            fillColor = '#FF0000';
+                        }
+
+                    }
+
+                }
+
+                layer.setStyle({
+
+                    color: hovered ? '#E65100' : '#174EA6',
+
+                    weight: hovered ? 4 : 2,
+
+                    fillColor: fillColor,
+
+                    fillOpacity: hovered ? 0.65 : 0.4
+
+                });
+
+            }
+
+
+            // Apply Filter to All Centers
+
+            function filterEducation(field) {
+
+                currentField = field;
+
+                calculateLimits(field);
+
+                centers.eachLayer(function(layer) {
+                    applyCenterStyle(layer, false);
+                });
+
+                updateEducationChart(field);
+
+            }
+
+
+            // Create Centers Layer
+
+            centers = L.geoJSON(data, {
 
                 style: {
+
                     color: '#174EA6',
+
                     weight: 2,
+
                     fillColor: '#64B5F6',
+
                     fillOpacity: 0.4
+
                 },
 
                 onEachFeature: function(feature, layer) {
 
-                    console.log(
-    "أسماء الحقول:",
-    Object.keys(feature.properties).filter(
-        key => key.includes("فصول") || key.includes("تسرب")
-    )
-);
-
                     var p = feature.properties;
 
-                    var centerName = p.sec_ar ?? 'اسم المركز غير متاح';
+                    var centerName = p.sec_ar ?? 'Desert Hinterland';
+
+
+                    // Hover Effect
+
+                    layer.on({
+
+                        mouseover: function(e) {
+                            applyCenterStyle(e.target, true);
+                        },
+
+                        mouseout: function(e) {
+                            applyCenterStyle(e.target, false);
+                        }
+
+                    });
+
+
+                    // Popup Information
 
                     layer.bindPopup(`
 
-                        <div dir="rtl" style="text-align:right; min-width:200px;">
+                        <div dir="ltr" style="text-align:left; min-width:250px;">
 
                             <h3>${centerName}</h3>
 
                             <hr>
 
-                            <p>
-                                <b>إجمالي السكان:</b>
-                                ${p["الاجمالي"] ?? "غير متاح"}
-                            </p>
+                            <p><b>Total Population:</b> ${p["الاجمالي"] ?? "Not found"}</p>
 
-                            <p>
-                                <b>عدد الفصول:</b>
-                                ${p["الفصول"] ?? "غير متاح"}
-                            </p>
+                            <p><b>Number of Classrooms:</b> ${p["الفصول"] ?? "Not found"}</p>
 
-                            <p>
-                                <b>إجمالي الأمية:</b>
-                                ${p["الامية"] ?? "غير متاح"}
-                            </p>
+                            <p><b>Total Illiteracy:</b> ${p["الامية"] ?? "Not found"}</p>
 
                             <hr>
 
-                            <h4>التسرب من التعليم</h4>
+                            <h4>School Dropout</h4>
 
-                            <p>
-                                <b>إجمالي التسرب:</b>
-                                ${p["تسرب_من_التعليم"] ?? "غير متاح"}
-                            </p>
+                            <p><b>Total School Dropouts:</b> ${p["تسرب_من_التعليم"] ?? "Not found"}</p>
 
-                            <p>
-                                <b>المرحلة الابتدائية:</b>
-                                ${p["الابتدائية"] ?? "غير متاح"}
-                            </p>
+                            <p><b>Primary Education Dropouts:</b> ${p["الابتدائية"] ?? "Not found"}</p>
 
-                            <p>
-                                <b>المرحلة الإعدادية:</b>
-                                ${p["الاعدادية"] ?? "غير متاح"}
-                            </p>
+                            <p><b>Preparatory Education Dropouts:</b> ${p["الاعدادية"] ?? "Not found"}</p>
 
-                            <p>
-                                <b>المرحلة الثانوية:</b>
-                                ${p["الثانوية"] ?? "غير متاح"}
-                            </p>
+                            <p><b>Secondary Education Dropouts:</b> ${p["الثانوية"] ?? "Not found"}</p>
 
                             <hr>
 
-                            <p>
-                                <b>الذكور المتسربون:</b>
-                                ${p["الذكور"] ?? "غير متاح"}
-                            </p>
+                            <p><b>Male School Dropouts:</b> ${p["الذكور"] ?? "Not found"}</p>
 
-                            <p>
-                                <b>الإناث المتسربات:</b>
-                                ${p["الاناث"] ?? "غير متاح"}
-                            </p>
+                            <p><b>Female School Dropouts:</b> ${p["الاناث"] ?? "Not found"}</p>
 
                         </div>
 
                     `);
 
 
-                    var centerLabel = L.marker(layer.getBounds().getCenter(), {
-    icon: L.divIcon({
-        className: 'center-label',
-        html: '<span>' + centerName + '</span>',
-        iconSize: [100, 25],
-        iconAnchor: [500, 42]
-    }),
-    interactive: false
+                    // Center Names
+
+var labelPoint = turf.centerOfMass(feature).geometry.coordinates;
+
+L.marker(
+    [labelPoint[1], labelPoint[0]],
+    {
+        icon: L.divIcon({
+            className: 'center-label',
+            html: '<span>' + centerName + '</span>',
+            iconSize: [100, 25],
+            iconAnchor: [120, 12]
+        }),
+        interactive: false
+    }
+).addTo(labelsLayer);
+
+}
+
 }).addTo(map);
 
-                }
 
-            }).addTo(map);
+// Filter Event
+
+document.getElementById('dataSelect')
+    .addEventListener('change', function(e) {
+        filterEducation(e.target.value);
+    });
 
 
-            map.fitBounds(centers.getBounds());
+// Layer Control
 
-        })
+labelsLayer.addTo(map);
 
-        .catch(error => {
+L.control.layers(
+    null,
+    {
+        "Center Boundaries": centers,
+        "Center Names": labelsLayer
+    },
+    {
+        collapsed: false
+    }
+).addTo(map);
 
-            console.error(error);
 
-            alert('حدث خطأ في تحميل الخريطة أو ملف البيانات. ي Console.');
+// Fit Map
 
-        });
+map.fitBounds(centers.getBounds());
 
-    </script>
+var homeBounds = centers.getBounds();
+
+
+// Home Button
+
+var homeControl = L.control({position: 'topleft'});
+
+homeControl.onAdd = function(map) {
+    var button = L.DomUtil.create('button', 'home-button');
+    button.innerHTML = '⌂ Sharqia';
+    button.title = 'Show all centers';
+
+    L.DomEvent.on(button, 'click', function() {
+        map.fitBounds(homeBounds);
+    });
+
+    L.DomEvent.disableClickPropagation(button);
+    return button;
+};
+
+homeControl.addTo(map);
+
+
+// Search
+
+var searchControl = new L.Control.Search({
+    layer: centers,
+    propertyName: 'sec_ar',
+    textPlaceholder: ' search  ...',
+    initial: false,
+    zoom: 11,
+    marker: false,
+
+    moveToLocation: function(latlng, title, map) {
+        map.setView(latlng, 11);
+    }
+});
+
+map.addControl(searchControl);
+
+searchControl.on('search:locationfound', function(e) {
+    if (e.layer) {
+        e.layer.openPopup();
+    }
+});
+
+
+// Scale
+
+L.control.scale({
+    position: 'bottomleft',
+    metric: true,
+    imperial: false
+}).addTo(map);
+
+
+console.log('Sharqia map loaded successfully');
+
+})
+
+.catch(error => {
+    console.error(error);
+    alert('حدث خطأ في تحميل الخريطة أو ملف البيانات.  Console.');
+});
+
+</script>
 
 </body>
-
 </html>
