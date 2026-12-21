@@ -522,6 +522,12 @@
 
         //Show default map
         osmLayer.addTo(map);
+        var baseMaps = {
+            "OpenStreetMap": osmLayer,
+            "Satellite": satelliteLayer
+        };
+
+        L.control.layers(baseMaps).addTo(map);
 
 
         // Coordinates
