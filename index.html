@@ -502,9 +502,26 @@
         });
 
 
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; OpenStreetMap'
-        }).addTo(map);
+        //OpenStreetMap
+        var osmLayer = L.tilleLayer(
+
+            "https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            {
+            attribution: '&copy;
+                OpenStreetMap'
+        }
+
+        //Satellite Map
+        var satelliteLayer = L.tileLayer(
+
+            'https://server.arcgisonline.com/ArcGIS/rest/services/world_Imagery/MapServer/tile/{z}/{y}/{x}',
+            {
+                attribution: 'tiles &copy; Esri'
+            }
+            );
+
+        //Show default map
+        osmLayer.addTo(map);
 
 
         // Coordinates
