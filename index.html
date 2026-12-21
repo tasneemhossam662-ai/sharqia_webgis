@@ -503,14 +503,14 @@
 
 
         //OpenStreetMap
-        var osmLayer = L.tilleLayer(
+        var osmLayer = L.tileLayer(
 
             "https://tile.openstreetmap.org/{z}/{x}/{y}.png',
             {
-            attribution: '&copy;
-                OpenStreetMap'
+            attribution: '&copy; OpenStreetMap'
         }
-
+        );
+        
         //Satellite Map
         var satelliteLayer = L.tileLayer(
 
